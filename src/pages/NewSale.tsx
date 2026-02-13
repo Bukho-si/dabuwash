@@ -7,44 +7,62 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { Check, Clock } from "lucide-react";
+import { Check, Clock, Plus, Minus, ReceiptText } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useNavigate } from "react-router-dom";
+import { format } from "date-fns";
 
-const paymentMethods = ["Cash", "GCash", "Card"];
+const paymentMethods = ["Cash", "Card", "EFT", "Mobile"];
 
 interface VehicleType { id: string; name: string; }
 interface Service { id: string; name: string; }
 interface ServicePrice { id: string; service_id: string; vehicle_type_id: string; price: number; }
 interface Extra { id: string; name: string; price: number; }
 
+interface ReceiptData {
+  vehicleType: string;
+  service: string;
+  basePrice: number;
+  extras: { name: string; price: number; qty: number }[];
+  extrasTotal: number;
+  subtotal: number;
+  discount: number;
+  total: number;
+  paymentMethod: string;
+  plate: string;
+  timestamp: Date;
+}
+
 export default function NewSale() {
   const { user, role } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
   const { shift: openShift, loading: shiftLoading } = useCurrentShift();
+
   const [vehicleTypes, setVehicleTypes] = useState<VehicleType[]>([]);
   const [services, setServices] = useState<Service[]>([]);
   const [servicePrices, setServicePrices] = useState<ServicePrice[]>([]);
   const [extras, setExtras] = useState<Extra[]>([]);
 
-  const [selectedVehicleType, setSelectedVehicleType] = useState<VehicleType | null>(null);
-  const [selectedService, setSelectedService] = useState<Service | null>(null);
-  const [selectedExtras, setSelectedExtras] = useState<Set<string>>(new Set());
+  const [selectedVehicleTypeId, setSelectedVehicleTypeId] = useState("");
+  const [selectedServiceId, setSelectedServiceId] = useState("");
+  const [extraQtys, setExtraQtys] = useState<Record<string, number>>({});
   const [plate, setPlate] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("Cash");
   const [discount, setDiscount] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [success, setSuccess] = useState(false);
+  const [receipt, setReceipt] = useState<ReceiptData | null>(null);
+
+  const canDiscount = role === "admin" || role === "manager";
 
   useEffect(() => {
     Promise.all([
-      supabase.from("vehicle_types").select("*").eq("active", true),
-      supabase.from("services").select("*").eq("active", true),
+      supabase.from("vehicle_types").select("*").eq("active", true).order("name"),
+      supabase.from("services").select("*").eq("active", true).order("name"),
       supabase.from("service_prices").select("*"),
-      supabase.from("extras").select("*").eq("active", true),
+      supabase.from("extras").select("*").eq("active", true).order("name"),
     ]).then(([vt, sv, sp, ex]) => {
       if (vt.data) setVehicleTypes(vt.data);
       if (sv.data) setServices(sv.data);
@@ -53,43 +71,52 @@ export default function NewSale() {
     });
   }, []);
 
-  const getServicePrice = () => {
-    if (!selectedService || !selectedVehicleType) return 0;
+  // Pricing logic
+  const basePrice = (() => {
+    if (!selectedServiceId || !selectedVehicleTypeId) return 0;
     const sp = servicePrices.find(
-      p => p.service_id === selectedService.id && p.vehicle_type_id === selectedVehicleType.id
+      p => p.service_id === selectedServiceId && p.vehicle_type_id === selectedVehicleTypeId
     );
     return sp?.price || 0;
-  };
+  })();
 
-  const extrasTotal = extras
-    .filter(e => selectedExtras.has(e.id))
-    .reduce((sum, e) => sum + e.price, 0);
+  const activeExtras = extras
+    .filter(e => (extraQtys[e.id] || 0) > 0)
+    .map(e => ({ ...e, qty: extraQtys[e.id] }));
 
-  const subtotal = getServicePrice() + extrasTotal;
+  const extrasTotal = activeExtras.reduce((sum, e) => sum + e.price * e.qty, 0);
+  const subtotal = basePrice + extrasTotal;
   const total = Math.max(0, subtotal - discount);
 
-  const toggleExtra = (id: string) => {
-    setSelectedExtras(prev => {
-      const next = new Set(prev);
-      next.has(id) ? next.delete(id) : next.add(id);
-      return next;
-    });
+  const setExtraQty = (id: string, qty: number) => {
+    setExtraQtys(prev => ({ ...prev, [id]: Math.max(0, qty) }));
+  };
+
+  const resetForm = () => {
+    setSelectedVehicleTypeId("");
+    setSelectedServiceId("");
+    setExtraQtys({});
+    setPlate("");
+    setPaymentMethod("Cash");
+    setDiscount(0);
+    setReceipt(null);
   };
 
   const handleSubmit = async () => {
-    if (!selectedService || !selectedVehicleType || !user) return;
+    if (!selectedServiceId || !selectedVehicleTypeId || !user || !openShift) return;
     setIsSubmitting(true);
 
     const { data: sale, error } = await supabase.from("sales").insert({
       cashier_id: user.id,
-      service_id: selectedService.id,
-      vehicle_type_id: selectedVehicleType.id,
-      shift_id: openShift?.id || null,
+      service_id: selectedServiceId,
+      vehicle_type_id: selectedVehicleTypeId,
+      shift_id: openShift.id,
       plate: plate || null,
       subtotal,
       discount,
       total,
       payment_method: paymentMethod.toLowerCase(),
+      status: "paid",
     }).select("id").single();
 
     if (error) {
@@ -99,26 +126,36 @@ export default function NewSale() {
     }
 
     // Insert sale extras
-    if (sale && selectedExtras.size > 0) {
-      const extraRows = Array.from(selectedExtras).map(extra_id => ({
+    if (sale && activeExtras.length > 0) {
+      const extraRows = activeExtras.map(e => ({
         sale_id: sale.id,
-        extra_id,
-        qty: 1,
+        extra_id: e.id,
+        qty: e.qty,
       }));
       await supabase.from("sale_extras").insert(extraRows);
     }
 
     setIsSubmitting(false);
-    setSuccess(true);
-    setTimeout(() => {
-      setSuccess(false);
-      setSelectedService(null);
-      setSelectedExtras(new Set());
-      setPlate("");
-      setDiscount(0);
-    }, 1500);
+
+    // Build receipt
+    const selectedVt = vehicleTypes.find(v => v.id === selectedVehicleTypeId);
+    const selectedSv = services.find(s => s.id === selectedServiceId);
+    setReceipt({
+      vehicleType: selectedVt?.name || "",
+      service: selectedSv?.name || "",
+      basePrice,
+      extras: activeExtras.map(e => ({ name: e.name, price: e.price, qty: e.qty })),
+      extrasTotal,
+      subtotal,
+      discount,
+      total,
+      paymentMethod,
+      plate: plate || "",
+      timestamp: new Date(),
+    });
   };
 
+  // --- Loading state ---
   if (shiftLoading) {
     return (
       <AppLayout>
@@ -129,6 +166,7 @@ export default function NewSale() {
     );
   }
 
+  // --- No open shift ---
   if (!openShift) {
     const canOpen = role === "admin" || role === "manager";
     return (
@@ -151,131 +189,199 @@ export default function NewSale() {
     );
   }
 
-  if (success) {
+  // --- Receipt ---
+  if (receipt) {
     return (
       <AppLayout>
-        <div className="flex flex-col items-center justify-center min-h-[60vh] animate-fade-in">
-          <div className="flex h-20 w-20 items-center justify-center rounded-full bg-success">
-            <Check className="h-10 w-10 text-success-foreground" />
+        <div className="max-w-md mx-auto animate-fade-in space-y-6">
+          <div className="flex flex-col items-center pt-4">
+            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-success mb-3">
+              <Check className="h-8 w-8 text-success-foreground" />
+            </div>
+            <h2 className="text-2xl font-bold">Sale Complete</h2>
+            <p className="text-sm text-muted-foreground">{format(receipt.timestamp, "MMM d, yyyy · h:mm a")}</p>
           </div>
-          <h2 className="mt-4 text-2xl font-bold">Sale Recorded!</h2>
-          <p className="text-muted-foreground">₱{total.toLocaleString()}</p>
+
+          <Card>
+            <CardContent className="p-5 space-y-3">
+              <div className="flex items-center gap-2 text-muted-foreground mb-2">
+                <ReceiptText className="h-4 w-4" />
+                <span className="text-xs font-semibold uppercase tracking-wider">Receipt Summary</span>
+              </div>
+
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Vehicle</span>
+                <span className="font-medium">{receipt.vehicleType}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Service</span>
+                <span className="font-medium">{receipt.service} — ₱{receipt.basePrice.toLocaleString()}</span>
+              </div>
+              {receipt.plate && (
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Plate</span>
+                  <span className="font-medium">{receipt.plate}</span>
+                </div>
+              )}
+              {receipt.extras.length > 0 && (
+                <>
+                  <div className="border-t pt-2 mt-1" />
+                  {receipt.extras.map((e, i) => (
+                    <div key={i} className="flex justify-between text-sm">
+                      <span className="text-muted-foreground">{e.name} ×{e.qty}</span>
+                      <span className="font-medium">₱{(e.price * e.qty).toLocaleString()}</span>
+                    </div>
+                  ))}
+                </>
+              )}
+              <div className="border-t pt-2 mt-1" />
+              <div className="flex justify-between text-sm">
+                <span className="text-muted-foreground">Subtotal</span>
+                <span className="font-medium">₱{receipt.subtotal.toLocaleString()}</span>
+              </div>
+              {receipt.discount > 0 && (
+                <div className="flex justify-between text-sm text-destructive">
+                  <span>Discount</span>
+                  <span>-₱{receipt.discount.toLocaleString()}</span>
+                </div>
+              )}
+              <div className="flex justify-between text-lg border-t pt-3 mt-1">
+                <span className="font-bold">Total</span>
+                <span className="font-bold text-primary">₱{receipt.total.toLocaleString()}</span>
+              </div>
+              <div className="flex justify-between text-sm">
+                <span className="text-muted-foreground">Payment</span>
+                <span className="font-medium">{receipt.paymentMethod}</span>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Button onClick={resetForm} size="lg" className="w-full touch-target text-lg font-bold">
+            New Sale
+          </Button>
         </div>
       </AppLayout>
     );
   }
 
+  // --- Sale Form ---
+  const canSubmit = !!selectedServiceId && !!selectedVehicleTypeId && basePrice > 0;
+
   return (
     <AppLayout>
-      <div className="space-y-6 max-w-lg mx-auto">
+      <div className="space-y-5 max-w-lg mx-auto">
         <h1 className="text-2xl font-bold">New Sale</h1>
 
-        {/* Vehicle type */}
-        <div className="space-y-3">
+        {/* Vehicle Type Dropdown */}
+        <div className="space-y-2">
           <Label className="text-base font-semibold">Vehicle Type</Label>
-          <div className="flex flex-wrap gap-2">
-            {vehicleTypes.map((v) => (
-              <Button
-                key={v.id}
-                variant={selectedVehicleType?.id === v.id ? "default" : "outline"}
-                onClick={() => setSelectedVehicleType(v)}
-                className="touch-target"
-              >
-                {v.name}
-              </Button>
-            ))}
-          </div>
-        </div>
-
-        {/* Service selection */}
-        <div className="space-y-3">
-          <Label className="text-base font-semibold">Select Service</Label>
-          <div className="grid grid-cols-2 gap-3">
-            {services.map((service) => {
-              const price = selectedVehicleType
-                ? servicePrices.find(p => p.service_id === service.id && p.vehicle_type_id === selectedVehicleType.id)?.price
-                : null;
-              return (
-                <button
-                  key={service.id}
-                  onClick={() => setSelectedService(service)}
-                  className={cn(
-                    "flex flex-col items-start rounded-xl border-2 p-4 text-left transition-all touch-target",
-                    selectedService?.id === service.id
-                      ? "border-primary bg-primary/5"
-                      : "border-border hover:border-primary/50"
-                  )}
-                >
-                  <span className="font-semibold">{service.name}</span>
-                  <span className="text-lg font-bold text-primary">
-                    {price != null ? `₱${price}` : "Select vehicle"}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Extras */}
-        {extras.length > 0 && (
-          <div className="space-y-3">
-            <Label className="text-base font-semibold">Extras</Label>
-            <div className="space-y-2">
-              {extras.map((extra) => (
-                <label
-                  key={extra.id}
-                  className={cn(
-                    "flex items-center justify-between rounded-xl border-2 p-3 cursor-pointer transition-all",
-                    selectedExtras.has(extra.id) ? "border-primary bg-primary/5" : "border-border"
-                  )}
-                >
-                  <div className="flex items-center gap-3">
-                    <Checkbox
-                      checked={selectedExtras.has(extra.id)}
-                      onCheckedChange={() => toggleExtra(extra.id)}
-                    />
-                    <span className="font-medium">{extra.name}</span>
-                  </div>
-                  <span className="font-bold text-primary">₱{extra.price}</span>
-                </label>
+          <Select value={selectedVehicleTypeId} onValueChange={setSelectedVehicleTypeId}>
+            <SelectTrigger className="touch-target bg-card">
+              <SelectValue placeholder="Select vehicle type" />
+            </SelectTrigger>
+            <SelectContent className="bg-card z-50">
+              {vehicleTypes.map(v => (
+                <SelectItem key={v.id} value={v.id}>{v.name}</SelectItem>
               ))}
-            </div>
-          </div>
-        )}
+            </SelectContent>
+          </Select>
+        </div>
+
+        {/* Service Dropdown */}
+        <div className="space-y-2">
+          <Label className="text-base font-semibold">Service</Label>
+          <Select value={selectedServiceId} onValueChange={setSelectedServiceId}>
+            <SelectTrigger className="touch-target bg-card">
+              <SelectValue placeholder="Select service" />
+            </SelectTrigger>
+            <SelectContent className="bg-card z-50">
+              {services.map(sv => {
+                const price = selectedVehicleTypeId
+                  ? servicePrices.find(p => p.service_id === sv.id && p.vehicle_type_id === selectedVehicleTypeId)?.price
+                  : null;
+                return (
+                  <SelectItem key={sv.id} value={sv.id}>
+                    {sv.name}{price != null ? ` — ₱${price}` : ""}
+                  </SelectItem>
+                );
+              })}
+            </SelectContent>
+          </Select>
+          {selectedServiceId && selectedVehicleTypeId && basePrice > 0 && (
+            <p className="text-sm font-semibold text-primary">Base price: ₱{basePrice.toLocaleString()}</p>
+          )}
+          {selectedServiceId && selectedVehicleTypeId && basePrice === 0 && (
+            <p className="text-sm text-destructive">No price set for this combination.</p>
+          )}
+        </div>
 
         {/* Plate */}
         <div className="space-y-2">
-          <Label className="text-base font-semibold">Plate Number (optional)</Label>
+          <Label className="text-base font-semibold">Plate Number <span className="text-muted-foreground font-normal">(optional)</span></Label>
           <Input
             value={plate}
             onChange={(e) => setPlate(e.target.value.toUpperCase())}
             placeholder="ABC 1234"
-            className="touch-target uppercase"
+            className="touch-target uppercase bg-card"
           />
         </div>
 
-        {/* Discount */}
+        {/* Extras with qty controls */}
+        {extras.length > 0 && (
+          <div className="space-y-2">
+            <Label className="text-base font-semibold">Extras</Label>
+            <div className="space-y-2">
+              {extras.map((extra) => {
+                const qty = extraQtys[extra.id] || 0;
+                return (
+                  <div
+                    key={extra.id}
+                    className={cn(
+                      "flex items-center justify-between rounded-xl border-2 p-3 transition-all",
+                      qty > 0 ? "border-primary bg-primary/5" : "border-border"
+                    )}
+                  >
+                    <div>
+                      <p className="font-medium">{extra.name}</p>
+                      <p className="text-sm text-primary font-semibold">₱{extra.price}</p>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <Button
+                        variant="outline"
+                        size="icon"
+                        className="h-9 w-9"
+                        onClick={() => setExtraQty(extra.id, qty - 1)}
+                        disabled={qty === 0}
+                      >
+                        <Minus className="h-4 w-4" />
+                      </Button>
+                      <span className="w-8 text-center font-bold text-lg">{qty}</span>
+                      <Button
+                        variant="outline"
+                        size="icon"
+                        className="h-9 w-9"
+                        onClick={() => setExtraQty(extra.id, qty + 1)}
+                      >
+                        <Plus className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* Payment method buttons */}
         <div className="space-y-2">
-          <Label className="text-base font-semibold">Discount (₱)</Label>
-          <Input
-            type="number"
-            value={discount || ""}
-            onChange={(e) => setDiscount(Number(e.target.value) || 0)}
-            placeholder="0"
-            className="touch-target"
-          />
-        </div>
-
-        {/* Payment method */}
-        <div className="space-y-3">
           <Label className="text-base font-semibold">Payment Method</Label>
-          <div className="flex gap-2">
+          <div className="grid grid-cols-4 gap-2">
             {paymentMethods.map((m) => (
               <Button
                 key={m}
                 variant={paymentMethod === m ? "default" : "outline"}
                 onClick={() => setPaymentMethod(m)}
-                className="flex-1 touch-target"
+                className="touch-target"
               >
                 {m}
               </Button>
@@ -283,29 +389,49 @@ export default function NewSale() {
           </div>
         </div>
 
+        {/* Discount - only manager/admin */}
+        {canDiscount && (
+          <div className="space-y-2">
+            <Label className="text-base font-semibold">Discount (₱)</Label>
+            <Input
+              type="number"
+              value={discount || ""}
+              onChange={(e) => setDiscount(Number(e.target.value) || 0)}
+              placeholder="0"
+              className="touch-target bg-card"
+            />
+          </div>
+        )}
+
         {/* Summary */}
-        {selectedService && selectedVehicleType && (
+        {canSubmit && (
           <Card className="animate-fade-in">
             <CardContent className="p-4 space-y-1">
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Service</span>
-                <span className="font-medium">{selectedService.name} — ₱{getServicePrice()}</span>
+              <div className="flex justify-between text-sm">
+                <span className="text-muted-foreground">Base price</span>
+                <span className="font-medium">₱{basePrice.toLocaleString()}</span>
               </div>
               {extrasTotal > 0 && (
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Extras</span>
-                  <span className="font-medium">₱{extrasTotal}</span>
+                <div className="flex justify-between text-sm">
+                  <span className="text-muted-foreground">
+                    Extras ({activeExtras.length})
+                  </span>
+                  <span className="font-medium">₱{extrasTotal.toLocaleString()}</span>
                 </div>
               )}
+              <div className="flex justify-between text-sm">
+                <span className="text-muted-foreground">Subtotal</span>
+                <span className="font-medium">₱{subtotal.toLocaleString()}</span>
+              </div>
               {discount > 0 && (
-                <div className="flex justify-between text-destructive">
+                <div className="flex justify-between text-sm text-destructive">
                   <span>Discount</span>
-                  <span>-₱{discount}</span>
+                  <span>-₱{discount.toLocaleString()}</span>
                 </div>
               )}
               <div className="flex justify-between border-t pt-2 mt-2">
                 <span className="font-bold">Total</span>
-                <span className="text-2xl font-bold text-primary">₱{total}</span>
+                <span className="text-2xl font-bold text-primary">₱{total.toLocaleString()}</span>
               </div>
             </CardContent>
           </Card>
@@ -313,11 +439,11 @@ export default function NewSale() {
 
         <Button
           onClick={handleSubmit}
-          disabled={!selectedService || !selectedVehicleType || isSubmitting}
+          disabled={!canSubmit || isSubmitting}
           className="w-full touch-target text-lg font-bold"
           size="lg"
         >
-          {isSubmitting ? "Recording..." : "Record Sale"}
+          {isSubmitting ? "Saving..." : `Pay ₱${total.toLocaleString()}`}
         </Button>
       </div>
     </AppLayout>
