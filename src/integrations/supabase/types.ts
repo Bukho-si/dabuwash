@@ -14,59 +14,164 @@ export type Database = {
   }
   public: {
     Tables: {
-      profiles: {
+      branches: {
         Row: {
           created_at: string
-          full_name: string
           id: string
-          user_id: string
+          name: string
         }
         Insert: {
           created_at?: string
-          full_name?: string
           id?: string
-          user_id: string
+          name: string
         }
         Update: {
           created_at?: string
-          full_name?: string
           id?: string
-          user_id?: string
+          name?: string
         }
         Relationships: []
       }
-      sales: {
+      extras: {
         Row: {
-          amount: number
-          cashier_id: string
-          created_at: string
+          active: boolean
           id: string
-          payment_method: string
-          plate_number: string | null
-          service_id: string
-          vehicle_type: string
+          name: string
+          price: number
         }
         Insert: {
-          amount: number
-          cashier_id: string
-          created_at?: string
+          active?: boolean
           id?: string
-          payment_method?: string
-          plate_number?: string | null
-          service_id: string
-          vehicle_type?: string
+          name: string
+          price: number
         }
         Update: {
-          amount?: number
-          cashier_id?: string
-          created_at?: string
+          active?: boolean
           id?: string
-          payment_method?: string
-          plate_number?: string | null
-          service_id?: string
-          vehicle_type?: string
+          name?: string
+          price?: number
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          branch_id: string | null
+          created_at: string
+          full_name: string
+          id: string
+        }
+        Insert: {
+          branch_id?: string | null
+          created_at?: string
+          full_name?: string
+          id: string
+        }
+        Update: {
+          branch_id?: string | null
+          created_at?: string
+          full_name?: string
+          id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "profiles_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sale_extras: {
+        Row: {
+          extra_id: string
+          id: string
+          qty: number
+          sale_id: string
+        }
+        Insert: {
+          extra_id: string
+          id?: string
+          qty?: number
+          sale_id: string
+        }
+        Update: {
+          extra_id?: string
+          id?: string
+          qty?: number
+          sale_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sale_extras_extra_id_fkey"
+            columns: ["extra_id"]
+            isOneToOne: false
+            referencedRelation: "extras"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sale_extras_sale_id_fkey"
+            columns: ["sale_id"]
+            isOneToOne: false
+            referencedRelation: "sales"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sales: {
+        Row: {
+          branch_id: string | null
+          cashier_id: string
+          created_at: string
+          discount: number
+          id: string
+          payment_method: string
+          plate: string | null
+          service_id: string | null
+          shift_id: string | null
+          status: string
+          subtotal: number
+          total: number
+          vehicle_type_id: string | null
+        }
+        Insert: {
+          branch_id?: string | null
+          cashier_id: string
+          created_at?: string
+          discount?: number
+          id?: string
+          payment_method?: string
+          plate?: string | null
+          service_id?: string | null
+          shift_id?: string | null
+          status?: string
+          subtotal?: number
+          total?: number
+          vehicle_type_id?: string | null
+        }
+        Update: {
+          branch_id?: string | null
+          cashier_id?: string
+          created_at?: string
+          discount?: number
+          id?: string
+          payment_method?: string
+          plate?: string | null
+          service_id?: string | null
+          shift_id?: string | null
+          status?: string
+          subtotal?: number
+          total?: number
+          vehicle_type_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sales_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "sales_service_id_fkey"
             columns: ["service_id"]
@@ -74,64 +179,122 @@ export type Database = {
             referencedRelation: "services"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "sales_shift_id_fkey"
+            columns: ["shift_id"]
+            isOneToOne: false
+            referencedRelation: "shifts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sales_vehicle_type_id_fkey"
+            columns: ["vehicle_type_id"]
+            isOneToOne: false
+            referencedRelation: "vehicle_types"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      service_prices: {
+        Row: {
+          id: string
+          price: number
+          service_id: string
+          vehicle_type_id: string
+        }
+        Insert: {
+          id?: string
+          price: number
+          service_id: string
+          vehicle_type_id: string
+        }
+        Update: {
+          id?: string
+          price?: number
+          service_id?: string
+          vehicle_type_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "service_prices_service_id_fkey"
+            columns: ["service_id"]
+            isOneToOne: false
+            referencedRelation: "services"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_prices_vehicle_type_id_fkey"
+            columns: ["vehicle_type_id"]
+            isOneToOne: false
+            referencedRelation: "vehicle_types"
+            referencedColumns: ["id"]
+          },
         ]
       }
       services: {
         Row: {
-          category: string
-          created_at: string
+          active: boolean
           id: string
-          is_active: boolean
           name: string
-          price: number
-          updated_at: string
         }
         Insert: {
-          category?: string
-          created_at?: string
+          active?: boolean
           id?: string
-          is_active?: boolean
           name: string
-          price: number
-          updated_at?: string
         }
         Update: {
-          category?: string
-          created_at?: string
+          active?: boolean
           id?: string
-          is_active?: boolean
           name?: string
-          price?: number
-          updated_at?: string
         }
         Relationships: []
       }
       shifts: {
         Row: {
-          created_at: string
-          ended_at: string | null
+          branch_id: string | null
+          cash_counted: number | null
+          cash_expected: number
+          closed_at: string | null
+          closed_by: string | null
           id: string
-          started_at: string
-          total_sales: number | null
-          user_id: string
+          opened_at: string
+          opened_by: string | null
+          status: string
+          variance: number | null
         }
         Insert: {
-          created_at?: string
-          ended_at?: string | null
+          branch_id?: string | null
+          cash_counted?: number | null
+          cash_expected?: number
+          closed_at?: string | null
+          closed_by?: string | null
           id?: string
-          started_at?: string
-          total_sales?: number | null
-          user_id: string
+          opened_at?: string
+          opened_by?: string | null
+          status?: string
+          variance?: number | null
         }
         Update: {
-          created_at?: string
-          ended_at?: string | null
+          branch_id?: string | null
+          cash_counted?: number | null
+          cash_expected?: number
+          closed_at?: string | null
+          closed_by?: string | null
           id?: string
-          started_at?: string
-          total_sales?: number | null
-          user_id?: string
+          opened_at?: string
+          opened_by?: string | null
+          status?: string
+          variance?: number | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "shifts_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       user_roles: {
         Row: {
@@ -148,6 +311,24 @@ export type Database = {
           id?: string
           role?: Database["public"]["Enums"]["app_role"]
           user_id?: string
+        }
+        Relationships: []
+      }
+      vehicle_types: {
+        Row: {
+          active: boolean
+          id: string
+          name: string
+        }
+        Insert: {
+          active?: boolean
+          id?: string
+          name: string
+        }
+        Update: {
+          active?: boolean
+          id?: string
+          name?: string
         }
         Relationships: []
       }
