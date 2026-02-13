@@ -1,5 +1,6 @@
 import { useEffect, useState, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
 import AppLayout from "@/components/AppLayout";
 import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
@@ -30,6 +31,8 @@ interface Sale {
 }
 
 export default function Sales() {
+  const { role } = useAuth();
+  const isManagerOrAdmin = role === "admin" || role === "manager";
   const [sales, setSales] = useState<Sale[]>([]);
   const [loading, setLoading] = useState(true);
   const [filterPayment, setFilterPayment] = useState("all");
@@ -38,6 +41,20 @@ export default function Sales() {
   const [selectedSale, setSelectedSale] = useState<Sale | null>(null);
   const [saleExtras, setSaleExtras] = useState<SaleExtra[]>([]);
   const [loadingExtras, setLoadingExtras] = useState(false);
+  const [updating, setUpdating] = useState(false);
+
+  const updateSaleStatus = async (saleId: string, status: string) => {
+    setUpdating(true);
+    const { error } = await supabase
+      .from("sales")
+      .update({ status })
+      .eq("id", saleId);
+    if (!error) {
+      setSales((prev) => prev.map((s) => s.id === saleId ? { ...s, status } : s));
+      setSelectedSale((prev) => prev ? { ...prev, status } : null);
+    }
+    setUpdating(false);
+  };
 
   useEffect(() => {
     const today = startOfDay(new Date());
@@ -258,6 +275,31 @@ export default function Sales() {
                   <span className="text-primary">₱{Number(selectedSale.total).toLocaleString()}</span>
                 </div>
               </div>
+
+              {/* Void / Refund — manager & admin only */}
+              {isManagerOrAdmin && selectedSale.status === "paid" && (
+                <>
+                  <Separator />
+                  <div className="flex gap-2">
+                    <Button
+                      variant="destructive"
+                      className="flex-1"
+                      disabled={updating}
+                      onClick={() => updateSaleStatus(selectedSale.id, "voided")}
+                    >
+                      Void Sale
+                    </Button>
+                    <Button
+                      variant="outline"
+                      className="flex-1"
+                      disabled={updating}
+                      onClick={() => updateSaleStatus(selectedSale.id, "refunded")}
+                    >
+                      Refund Sale
+                    </Button>
+                  </div>
+                </>
+              )}
             </div>
           )}
         </DialogContent>
