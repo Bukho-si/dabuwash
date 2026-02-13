@@ -6,9 +6,12 @@ import AppLayout from "@/components/AppLayout";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
-import { SunMedium, Clock, DollarSign } from "lucide-react";
+import { SunMedium, Clock, DollarSign, CheckCircle2 } from "lucide-react";
 
 interface ShiftRecord {
   id: string;
@@ -28,7 +31,15 @@ export default function Shifts() {
   const [historyLoading, setHistoryLoading] = useState(true);
   const [opening, setOpening] = useState(false);
 
+  // Close day state
+  const [showCloseDay, setShowCloseDay] = useState(false);
+  const [cashExpected, setCashExpected] = useState(0);
+  const [cashCounted, setCashCounted] = useState("");
+  const [closing, setClosing] = useState(false);
+  const [loadingExpected, setLoadingExpected] = useState(false);
+
   const canOpenDay = role === "admin" || role === "manager";
+  const canCloseDay = role === "admin" || role === "manager";
 
   useEffect(() => {
     supabase
@@ -57,6 +68,55 @@ export default function Shifts() {
       refetch();
     }
   };
+
+  const handleStartCloseDay = async () => {
+    if (!openShift) return;
+    setLoadingExpected(true);
+    // Calculate cash_expected from paid cash sales in this shift
+    const { data } = await supabase
+      .from("sales")
+      .select("total")
+      .eq("shift_id", openShift.id)
+      .eq("payment_method", "cash")
+      .eq("status", "paid");
+
+    const expected = (data || []).reduce((sum, s) => sum + Number(s.total), 0);
+    setCashExpected(expected);
+    setCashCounted("");
+    setLoadingExpected(false);
+    setShowCloseDay(true);
+  };
+
+  const handleCloseDay = async () => {
+    if (!openShift || !user) return;
+    const counted = Number(cashCounted) || 0;
+    const variance = counted - cashExpected;
+
+    setClosing(true);
+    const { error } = await supabase
+      .from("shifts")
+      .update({
+        status: "closed",
+        closed_at: new Date().toISOString(),
+        closed_by: user.id,
+        cash_expected: cashExpected,
+        cash_counted: counted,
+        variance,
+      })
+      .eq("id", openShift.id);
+
+    setClosing(false);
+    if (error) {
+      toast({ title: "Error", description: error.message, variant: "destructive" });
+    } else {
+      toast({ title: "Day closed!" });
+      setShowCloseDay(false);
+      refetch();
+    }
+  };
+
+  const countedNum = Number(cashCounted) || 0;
+  const variance = countedNum - cashExpected;
 
   const loading = shiftLoading || historyLoading;
 
@@ -93,6 +153,60 @@ export default function Shifts() {
               </>
             )}
           </div>
+        ) : showCloseDay ? (
+          /* Close Day screen */
+          <Card className="animate-fade-in">
+            <CardContent className="p-6 space-y-6">
+              <div className="flex items-center gap-2">
+                <CheckCircle2 className="h-6 w-6 text-primary" />
+                <h2 className="text-xl font-bold">Close Day</h2>
+              </div>
+
+              <div className="space-y-4">
+                <div className="flex justify-between items-center">
+                  <span className="text-muted-foreground">Cash Expected</span>
+                  <span className="text-2xl font-bold">₱{cashExpected.toLocaleString()}</span>
+                </div>
+
+                <Separator />
+
+                <div className="space-y-2">
+                  <Label htmlFor="cashCounted">Cash Counted</Label>
+                  <Input
+                    id="cashCounted"
+                    type="number"
+                    inputMode="decimal"
+                    placeholder="0"
+                    value={cashCounted}
+                    onChange={(e) => setCashCounted(e.target.value)}
+                    className="text-2xl font-bold h-14 text-right"
+                  />
+                </div>
+
+                {cashCounted !== "" && (
+                  <div className="flex justify-between items-center">
+                    <span className="text-muted-foreground">Variance</span>
+                    <span className={`text-2xl font-bold ${variance === 0 ? "text-primary" : variance > 0 ? "text-primary" : "text-destructive"}`}>
+                      {variance >= 0 ? "+" : ""}₱{variance.toLocaleString()}
+                    </span>
+                  </div>
+                )}
+              </div>
+
+              <div className="flex gap-3">
+                <Button variant="outline" className="flex-1" onClick={() => setShowCloseDay(false)}>
+                  Cancel
+                </Button>
+                <Button
+                  className="flex-1"
+                  disabled={closing || cashCounted === ""}
+                  onClick={handleCloseDay}
+                >
+                  {closing ? "Closing..." : "Confirm Close Day"}
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
         ) : (
           /* Open shift summary */
           <Card className="animate-fade-in border-primary/30">
@@ -122,12 +236,24 @@ export default function Shifts() {
               <p className="text-xs text-muted-foreground">
                 Started {format(new Date(openShift.opened_at), "EEEE, MMM d, yyyy")}
               </p>
+
+              {canCloseDay && (
+                <Button
+                  onClick={handleStartCloseDay}
+                  disabled={loadingExpected}
+                  variant="destructive"
+                  size="lg"
+                  className="w-full touch-target text-lg font-bold"
+                >
+                  {loadingExpected ? "Calculating..." : "Close Day"}
+                </Button>
+              )}
             </CardContent>
           </Card>
         )}
 
         {/* Shift history */}
-        {history.length > 0 && (
+        {!showCloseDay && history.length > 0 && (
           <div className="space-y-2">
             <h2 className="text-sm font-semibold uppercase text-muted-foreground tracking-wider">History</h2>
             {history.map((shift) => (
@@ -139,6 +265,11 @@ export default function Shifts() {
                       {format(new Date(shift.opened_at), "MMM d, h:mm a")}
                       {shift.closed_at && ` – ${format(new Date(shift.closed_at), "h:mm a")}`}
                     </p>
+                    {shift.variance !== null && (
+                      <p className={`text-xs ${shift.variance === 0 ? "text-muted-foreground" : shift.variance > 0 ? "text-primary" : "text-destructive"}`}>
+                        Variance: {shift.variance >= 0 ? "+" : ""}₱{Number(shift.variance).toLocaleString()}
+                      </p>
+                    )}
                   </div>
                   <p className="text-lg font-bold text-primary">₱{Number(shift.cash_expected).toLocaleString()}</p>
                 </CardContent>
