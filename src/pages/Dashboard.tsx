@@ -3,11 +3,11 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import AppLayout from "@/components/AppLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { DollarSign, Car, TrendingUp, Clock } from "lucide-react";
+import { DollarSign, Car, TrendingUp } from "lucide-react";
 
 export default function Dashboard() {
   const { user } = useAuth();
-  const [stats, setStats] = useState({ todaySales: 0, todayCount: 0, todayRevenue: 0 });
+  const [stats, setStats] = useState({ todayCount: 0, todayRevenue: 0 });
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -17,14 +17,13 @@ export default function Dashboard() {
 
       const { data: sales } = await supabase
         .from("sales")
-        .select("amount")
+        .select("total")
         .gte("created_at", today.toISOString());
 
       if (sales) {
         setStats({
           todayCount: sales.length,
-          todayRevenue: sales.reduce((sum, s) => sum + Number(s.amount), 0),
-          todaySales: sales.length,
+          todayRevenue: sales.reduce((sum, s) => sum + Number(s.total), 0),
         });
       }
       setLoading(false);
@@ -47,13 +46,10 @@ export default function Dashboard() {
             {new Date().toLocaleDateString("en-US", { weekday: "long", year: "numeric", month: "long", day: "numeric" })}
           </p>
         </div>
-
         {loading ? (
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             {[1, 2, 3].map((i) => (
-              <Card key={i} className="animate-pulse">
-                <CardContent className="p-6"><div className="h-16 bg-muted rounded" /></CardContent>
-              </Card>
+              <Card key={i} className="animate-pulse"><CardContent className="p-6"><div className="h-16 bg-muted rounded" /></CardContent></Card>
             ))}
           </div>
         ) : (
