@@ -21,11 +21,11 @@ export default function UsersPage() {
 
   const fetchUsers = async () => {
     const { data: roles } = await supabase.from("user_roles").select("id, user_id, role");
-    const { data: profiles } = await supabase.from("profiles").select("user_id, full_name");
+    const { data: profiles } = await supabase.from("profiles").select("id, full_name");
 
     if (roles && profiles) {
       const merged = roles.map((r) => {
-        const profile = profiles.find((p) => p.user_id === r.user_id);
+        const profile = profiles.find((p) => p.id === r.user_id);
         return {
           user_id: r.user_id,
           full_name: profile?.full_name || "Unknown",

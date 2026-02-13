@@ -6,12 +6,12 @@ import { format } from "date-fns";
 
 interface Sale {
   id: string;
-  amount: number;
-  vehicle_type: string;
+  total: number;
+  plate: string | null;
   payment_method: string;
-  plate_number: string | null;
   created_at: string;
   services: { name: string } | null;
+  vehicle_types: { name: string } | null;
 }
 
 export default function Sales() {
@@ -21,7 +21,7 @@ export default function Sales() {
   useEffect(() => {
     supabase
       .from("sales")
-      .select("*, services(name)")
+      .select("*, services(name), vehicle_types(name)")
       .order("created_at", { ascending: false })
       .limit(50)
       .then(({ data }) => {
@@ -34,7 +34,6 @@ export default function Sales() {
     <AppLayout>
       <div className="space-y-4">
         <h1 className="text-2xl font-bold">Sales</h1>
-
         {loading ? (
           <div className="space-y-3">
             {[1, 2, 3].map((i) => (
@@ -51,14 +50,14 @@ export default function Sales() {
                   <div>
                     <p className="font-semibold">{sale.services?.name || "Service"}</p>
                     <p className="text-sm text-muted-foreground">
-                      {sale.vehicle_type} · {sale.payment_method}
-                      {sale.plate_number && ` · ${sale.plate_number}`}
+                      {sale.vehicle_types?.name} · {sale.payment_method}
+                      {sale.plate && ` · ${sale.plate}`}
                     </p>
                     <p className="text-xs text-muted-foreground">
                       {format(new Date(sale.created_at), "MMM d, h:mm a")}
                     </p>
                   </div>
-                  <p className="text-xl font-bold text-primary">₱{Number(sale.amount).toLocaleString()}</p>
+                  <p className="text-xl font-bold text-primary">₱{Number(sale.total).toLocaleString()}</p>
                 </CardContent>
               </Card>
             ))}

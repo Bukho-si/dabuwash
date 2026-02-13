@@ -52,7 +52,7 @@ Deno.serve(async (req) => {
 
   // Update profile name
   if (newUser.user) {
-    await supabaseAdmin.from("profiles").update({ full_name: demo.full_name }).eq("user_id", newUser.user.id);
+    await supabaseAdmin.from("profiles").update({ full_name: demo.full_name }).eq("id", newUser.user.id);
   }
 
   // Sign in the new user
