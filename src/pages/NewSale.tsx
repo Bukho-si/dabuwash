@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { useCurrentShift } from "@/hooks/useCurrentShift";
 import AppLayout from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -8,8 +9,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
-import { Check } from "lucide-react";
+import { Check, Clock } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useNavigate } from "react-router-dom";
 
 const paymentMethods = ["Cash", "GCash", "Card"];
 
@@ -19,8 +21,10 @@ interface ServicePrice { id: string; service_id: string; vehicle_type_id: string
 interface Extra { id: string; name: string; price: number; }
 
 export default function NewSale() {
-  const { user } = useAuth();
+  const { user, role } = useAuth();
   const { toast } = useToast();
+  const navigate = useNavigate();
+  const { shift: openShift, loading: shiftLoading } = useCurrentShift();
   const [vehicleTypes, setVehicleTypes] = useState<VehicleType[]>([]);
   const [services, setServices] = useState<Service[]>([]);
   const [servicePrices, setServicePrices] = useState<ServicePrice[]>([]);
@@ -80,6 +84,7 @@ export default function NewSale() {
       cashier_id: user.id,
       service_id: selectedService.id,
       vehicle_type_id: selectedVehicleType.id,
+      shift_id: openShift?.id || null,
       plate: plate || null,
       subtotal,
       discount,
@@ -113,6 +118,38 @@ export default function NewSale() {
       setDiscount(0);
     }, 1500);
   };
+
+  if (shiftLoading) {
+    return (
+      <AppLayout>
+        <div className="flex min-h-[60vh] items-center justify-center">
+          <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+        </div>
+      </AppLayout>
+    );
+  }
+
+  if (!openShift) {
+    const canOpen = role === "admin" || role === "manager";
+    return (
+      <AppLayout>
+        <div className="flex flex-col items-center justify-center min-h-[60vh] animate-fade-in">
+          <div className="flex h-20 w-20 items-center justify-center rounded-full bg-muted mb-4">
+            <Clock className="h-10 w-10 text-muted-foreground" />
+          </div>
+          <h2 className="text-xl font-bold mb-2">No open shift</h2>
+          <p className="text-muted-foreground text-center mb-6">
+            {canOpen ? "Open a shift first to start recording sales." : "Waiting for manager to open day."}
+          </p>
+          {canOpen && (
+            <Button onClick={() => navigate("/shifts")} size="lg" className="touch-target text-lg font-bold px-12">
+              Go to Shifts
+            </Button>
+          )}
+        </div>
+      </AppLayout>
+    );
+  }
 
   if (success) {
     return (
