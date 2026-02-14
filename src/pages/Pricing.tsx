@@ -20,7 +20,7 @@ interface Extra { id: string; name: string; price: number; active: boolean; }
 export default function Pricing() {
   const { role } = useAuth();
   const { toast } = useToast();
-  const isAdmin = role === "admin";
+  const canEdit = role === "admin" || role === "manager";
 
   const [vehicleTypes, setVehicleTypes] = useState<VehicleType[]>([]);
   const [services, setServices] = useState<Service[]>([]);
@@ -72,7 +72,7 @@ export default function Pricing() {
 
   // --- Service Prices ---
   const openPriceEdit = (serviceId: string, vehicleTypeId: string) => {
-    if (!isAdmin) return;
+    if (!canEdit) return;
     const existing = servicePrices.find(p => p.service_id === serviceId && p.vehicle_type_id === vehicleTypeId);
     setEditServiceId(serviceId);
     setEditVehicleTypeId(vehicleTypeId);
@@ -184,7 +184,7 @@ export default function Pricing() {
 
           {/* ---- Services Tab ---- */}
           <TabsContent value="services" className="space-y-3 mt-4">
-            {isAdmin && (
+            {canEdit && (
               <Button onClick={() => setServiceDialogOpen(true)} size="sm" className="gap-2">
                 <Plus className="h-4 w-4" /> Add Service
               </Button>
@@ -196,10 +196,10 @@ export default function Pricing() {
                     <p className="font-semibold">{sv.name}</p>
                     <p className="text-xs text-muted-foreground">{sv.active ? "Active" : "Inactive"}</p>
                   </div>
-                  {isAdmin && (
+                  {canEdit && (
                     <Switch checked={sv.active} onCheckedChange={() => toggleServiceActive(sv.id, sv.active)} />
                   )}
-                  {!isAdmin && (
+                  {!canEdit && (
                     <span className={`text-sm font-medium ${sv.active ? "text-success" : "text-muted-foreground"}`}>
                       {sv.active ? "Active" : "Inactive"}
                     </span>
@@ -211,7 +211,7 @@ export default function Pricing() {
 
           {/* ---- Vehicle Types Tab ---- */}
           <TabsContent value="vehicles" className="space-y-3 mt-4">
-            {isAdmin && (
+            {canEdit && (
               <Button onClick={() => setVtDialogOpen(true)} size="sm" className="gap-2">
                 <Plus className="h-4 w-4" /> Add Vehicle Type
               </Button>
@@ -223,10 +223,10 @@ export default function Pricing() {
                     <p className="font-semibold">{vt.name}</p>
                     <p className="text-xs text-muted-foreground">{vt.active ? "Active" : "Inactive"}</p>
                   </div>
-                  {isAdmin && (
+                  {canEdit && (
                     <Switch checked={vt.active} onCheckedChange={() => toggleVtActive(vt.id, vt.active)} />
                   )}
-                  {!isAdmin && (
+                  {!canEdit && (
                     <span className={`text-sm font-medium ${vt.active ? "text-success" : "text-muted-foreground"}`}>
                       {vt.active ? "Active" : "Inactive"}
                     </span>
@@ -238,7 +238,7 @@ export default function Pricing() {
 
           {/* ---- Extras Tab ---- */}
           <TabsContent value="extras" className="space-y-3 mt-4">
-            {isAdmin && (
+            {canEdit && (
               <Button onClick={() => setAddExtraDialogOpen(true)} size="sm" className="gap-2">
                 <Plus className="h-4 w-4" /> Add Extra
               </Button>
@@ -254,7 +254,7 @@ export default function Pricing() {
                   </div>
                   <div className="flex items-center gap-3">
                     <p className="text-xl font-bold text-primary">₱{extra.price}</p>
-                    {isAdmin && (
+                    {canEdit && (
                       <>
                         <Button variant="ghost" size="icon" onClick={() => openExtraEdit(extra)}>
                           <Pencil className="h-4 w-4" />
@@ -289,7 +289,7 @@ export default function Pricing() {
                           const sp = servicePrices.find(p => p.service_id === sv.id && p.vehicle_type_id === vt.id);
                           return (
                             <td key={sv.id} className="text-center p-3">
-                              {isAdmin ? (
+                              {canEdit ? (
                                 <button
                                   onClick={() => openPriceEdit(sv.id, vt.id)}
                                   className="inline-flex items-center justify-center rounded-lg border-2 border-dashed border-border px-3 py-2 font-bold text-primary transition-colors hover:border-primary hover:bg-primary/5 touch-target min-w-[80px]"
