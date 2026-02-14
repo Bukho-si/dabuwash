@@ -9,6 +9,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { format, startOfDay, endOfDay, subDays } from "date-fns";
 import { CalendarIcon, DollarSign, Car, Banknote, CreditCard } from "lucide-react";
 import { cn } from "@/lib/utils";
+import DailySalesChart from "@/components/DailySalesChart";
 
 interface SaleRow {
   total: number;
@@ -98,6 +99,11 @@ export default function Reports() {
             </Card>
           ))}
         </div>
+
+        {/* Sales Chart */}
+        {!loading && sales.length > 0 && (
+          <DailySalesChart sales={sales} loading={loading} title="Daily Revenue" showByHour={false} />
+        )}
 
         {/* Daily table */}
         {!loading && dailyRows.length > 0 && (
