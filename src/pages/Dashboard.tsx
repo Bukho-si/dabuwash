@@ -61,11 +61,11 @@ export default function Dashboard() {
   const avg = stats.count > 0 ? Math.round(stats.revenue / stats.count) : 0;
 
   const statCards = [
-    { title: "Total Revenue", value: `₱${stats.revenue.toLocaleString()}`, icon: <DollarSign className="h-5 w-5" />, color: "text-success" },
+    { title: "Total Revenue", value: `R${stats.revenue.toLocaleString()}`, icon: <DollarSign className="h-5 w-5" />, color: "text-success" },
     { title: "Cars Washed", value: stats.count, icon: <Car className="h-5 w-5" />, color: "text-primary" },
-    { title: "Cash Total", value: `₱${stats.cashTotal.toLocaleString()}`, icon: <Banknote className="h-5 w-5" />, color: "text-primary" },
-    { title: "Non-Cash Total", value: `₱${stats.nonCashTotal.toLocaleString()}`, icon: <CreditCard className="h-5 w-5" />, color: "text-accent" },
-    { title: "Avg Ticket", value: `₱${avg.toLocaleString()}`, icon: <TrendingUp className="h-5 w-5" />, color: "text-warning" },
+    { title: "Cash Total", value: `R${stats.cashTotal.toLocaleString()}`, icon: <Banknote className="h-5 w-5" />, color: "text-primary" },
+    { title: "Non-Cash Total", value: `R${stats.nonCashTotal.toLocaleString()}`, icon: <CreditCard className="h-5 w-5" />, color: "text-accent" },
+    { title: "Avg Ticket", value: `R${avg.toLocaleString()}`, icon: <TrendingUp className="h-5 w-5" />, color: "text-warning" },
   ];
 
   const isManagerOrAdmin = role === "admin" || role === "manager";

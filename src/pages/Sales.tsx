@@ -147,7 +147,7 @@ export default function Sales() {
                       <TableCell>{sale.vehicle_types?.name || "—"}</TableCell>
                       <TableCell>{sale.services?.name || "—"}</TableCell>
                       <TableCell className="text-right font-semibold">
-                        ₱{Number(sale.total).toLocaleString()}
+                        R{Number(sale.total).toLocaleString()}
                       </TableCell>
                       <TableCell>
                         <Badge variant={paymentColor(sale.payment_method) as any} className="capitalize">
