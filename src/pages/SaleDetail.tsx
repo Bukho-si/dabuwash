@@ -146,7 +146,7 @@ export default function SaleDetail() {
                 {saleExtras.map((e) => (
                   <div key={e.id} className="flex justify-between text-sm">
                     <span>{e.extras?.name} × {e.qty}</span>
-                    <span>₱{((e.extras?.price || 0) * e.qty).toLocaleString()}</span>
+                    <span>R{((e.extras?.price || 0) * e.qty).toLocaleString()}</span>
                   </div>
                 ))}
               </div>
@@ -159,17 +159,17 @@ export default function SaleDetail() {
             <div className="space-y-1 text-sm">
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Subtotal</span>
-                <span>₱{Number(sale.subtotal).toLocaleString()}</span>
+                <span>R{Number(sale.subtotal).toLocaleString()}</span>
               </div>
               {sale.discount > 0 && (
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Discount</span>
-                  <span className="text-destructive">-₱{Number(sale.discount).toLocaleString()}</span>
+                  <span className="text-destructive">-R{Number(sale.discount).toLocaleString()}</span>
                 </div>
               )}
               <div className="flex justify-between font-bold text-base pt-1">
                 <span>Total</span>
-                <span className="text-primary">₱{Number(sale.total).toLocaleString()}</span>
+                <span className="text-primary">R{Number(sale.total).toLocaleString()}</span>
               </div>
             </div>
 

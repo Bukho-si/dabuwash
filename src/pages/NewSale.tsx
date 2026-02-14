@@ -215,7 +215,7 @@ export default function NewSale() {
               </div>
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Service</span>
-                <span className="font-medium">{receipt.service} — ₱{receipt.basePrice.toLocaleString()}</span>
+                <span className="font-medium">{receipt.service} — R{receipt.basePrice.toLocaleString()}</span>
               </div>
               {receipt.plate && (
                 <div className="flex justify-between">
@@ -229,7 +229,7 @@ export default function NewSale() {
                   {receipt.extras.map((e, i) => (
                     <div key={i} className="flex justify-between text-sm">
                       <span className="text-muted-foreground">{e.name} ×{e.qty}</span>
-                      <span className="font-medium">₱{(e.price * e.qty).toLocaleString()}</span>
+                      <span className="font-medium">R{(e.price * e.qty).toLocaleString()}</span>
                     </div>
                   ))}
                 </>
@@ -237,17 +237,17 @@ export default function NewSale() {
               <div className="border-t pt-2 mt-1" />
               <div className="flex justify-between text-sm">
                 <span className="text-muted-foreground">Subtotal</span>
-                <span className="font-medium">₱{receipt.subtotal.toLocaleString()}</span>
+                <span className="font-medium">R{receipt.subtotal.toLocaleString()}</span>
               </div>
               {receipt.discount > 0 && (
                 <div className="flex justify-between text-sm text-destructive">
                   <span>Discount</span>
-                  <span>-₱{receipt.discount.toLocaleString()}</span>
+                  <span>-R{receipt.discount.toLocaleString()}</span>
                 </div>
               )}
               <div className="flex justify-between text-lg border-t pt-3 mt-1">
                 <span className="font-bold">Total</span>
-                <span className="font-bold text-primary">₱{receipt.total.toLocaleString()}</span>
+                <span className="font-bold text-primary">R{receipt.total.toLocaleString()}</span>
               </div>
               <div className="flex justify-between text-sm">
                 <span className="text-muted-foreground">Payment</span>
@@ -301,14 +301,14 @@ export default function NewSale() {
                   : null;
                 return (
                   <SelectItem key={sv.id} value={sv.id}>
-                    {sv.name}{price != null ? ` — ₱${price}` : ""}
+                    {sv.name}{price != null ? ` — R${price}` : ""}
                   </SelectItem>
                 );
               })}
             </SelectContent>
           </Select>
           {selectedServiceId && selectedVehicleTypeId && basePrice > 0 && (
-            <p className="text-sm font-semibold text-primary">Base price: ₱{basePrice.toLocaleString()}</p>
+            <p className="text-sm font-semibold text-primary">Base price: R{basePrice.toLocaleString()}</p>
           )}
           {selectedServiceId && selectedVehicleTypeId && basePrice === 0 && (
             <p className="text-sm text-destructive">No price set for this combination.</p>
@@ -343,7 +343,7 @@ export default function NewSale() {
                   >
                     <div>
                       <p className="font-medium">{extra.name}</p>
-                      <p className="text-sm text-primary font-semibold">₱{extra.price}</p>
+                      <p className="text-sm text-primary font-semibold">R{extra.price}</p>
                     </div>
                     <div className="flex items-center gap-1">
                       <Button
@@ -392,7 +392,7 @@ export default function NewSale() {
         {/* Discount - only manager/admin */}
         {canDiscount && (
           <div className="space-y-2">
-            <Label className="text-base font-semibold">Discount (₱)</Label>
+            <Label className="text-base font-semibold">Discount (R)</Label>
             <Input
               type="number"
               value={discount || ""}
@@ -409,29 +409,29 @@ export default function NewSale() {
             <CardContent className="p-4 space-y-1">
               <div className="flex justify-between text-sm">
                 <span className="text-muted-foreground">Base price</span>
-                <span className="font-medium">₱{basePrice.toLocaleString()}</span>
+                <span className="font-medium">R{basePrice.toLocaleString()}</span>
               </div>
               {extrasTotal > 0 && (
                 <div className="flex justify-between text-sm">
                   <span className="text-muted-foreground">
                     Extras ({activeExtras.length})
                   </span>
-                  <span className="font-medium">₱{extrasTotal.toLocaleString()}</span>
+                  <span className="font-medium">R{extrasTotal.toLocaleString()}</span>
                 </div>
               )}
               <div className="flex justify-between text-sm">
                 <span className="text-muted-foreground">Subtotal</span>
-                <span className="font-medium">₱{subtotal.toLocaleString()}</span>
+                <span className="font-medium">R{subtotal.toLocaleString()}</span>
               </div>
               {discount > 0 && (
                 <div className="flex justify-between text-sm text-destructive">
                   <span>Discount</span>
-                  <span>-₱{discount.toLocaleString()}</span>
+                  <span>-R{discount.toLocaleString()}</span>
                 </div>
               )}
               <div className="flex justify-between border-t pt-2 mt-2">
                 <span className="font-bold">Total</span>
-                <span className="text-2xl font-bold text-primary">₱{total.toLocaleString()}</span>
+                <span className="text-2xl font-bold text-primary">R{total.toLocaleString()}</span>
               </div>
             </CardContent>
           </Card>
@@ -443,7 +443,7 @@ export default function NewSale() {
           className="w-full touch-target text-lg font-bold"
           size="lg"
         >
-          {isSubmitting ? "Saving..." : `Pay ₱${total.toLocaleString()}`}
+          {isSubmitting ? "Saving..." : `Pay R${total.toLocaleString()}`}
         </Button>
       </div>
     </AppLayout>

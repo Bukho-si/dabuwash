@@ -165,7 +165,7 @@ export default function Shifts() {
               <div className="space-y-4">
                 <div className="flex justify-between items-center">
                   <span className="text-muted-foreground">Cash Expected</span>
-                  <span className="text-2xl font-bold">₱{cashExpected.toLocaleString()}</span>
+                  <span className="text-2xl font-bold">R{cashExpected.toLocaleString()}</span>
                 </div>
 
                 <Separator />
@@ -187,7 +187,7 @@ export default function Shifts() {
                   <div className="flex justify-between items-center">
                     <span className="text-muted-foreground">Variance</span>
                     <span className={`text-2xl font-bold ${variance === 0 ? "text-primary" : variance > 0 ? "text-primary" : "text-destructive"}`}>
-                      {variance >= 0 ? "+" : ""}₱{variance.toLocaleString()}
+                      {variance >= 0 ? "+" : ""}R{variance.toLocaleString()}
                     </span>
                   </div>
                 )}
@@ -229,7 +229,7 @@ export default function Shifts() {
                   <DollarSign className="h-5 w-5 text-muted-foreground" />
                   <div>
                     <p className="text-xs text-muted-foreground">Cash Expected</p>
-                    <p className="font-semibold">₱{openShift.cash_expected.toLocaleString()}</p>
+                    <p className="font-semibold">R{openShift.cash_expected.toLocaleString()}</p>
                   </div>
                 </div>
               </div>
@@ -267,11 +267,11 @@ export default function Shifts() {
                     </p>
                     {shift.variance !== null && (
                       <p className={`text-xs ${shift.variance === 0 ? "text-muted-foreground" : shift.variance > 0 ? "text-primary" : "text-destructive"}`}>
-                        Variance: {shift.variance >= 0 ? "+" : ""}₱{Number(shift.variance).toLocaleString()}
+                        Variance: {shift.variance >= 0 ? "+" : ""}R{Number(shift.variance).toLocaleString()}
                       </p>
                     )}
                   </div>
-                  <p className="text-lg font-bold text-primary">₱{Number(shift.cash_expected).toLocaleString()}</p>
+                  <p className="text-lg font-bold text-primary">R{Number(shift.cash_expected).toLocaleString()}</p>
                 </CardContent>
               </Card>
             ))}

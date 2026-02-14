@@ -66,10 +66,10 @@ export default function Reports() {
   }, [sales]);
 
   const statCards = [
-    { title: "Total Revenue", value: `₱${totals.revenue.toLocaleString()}`, icon: <DollarSign className="h-5 w-5" /> },
+    { title: "Total Revenue", value: `R${totals.revenue.toLocaleString()}`, icon: <DollarSign className="h-5 w-5" /> },
     { title: "Cars Washed", value: totals.count, icon: <Car className="h-5 w-5" /> },
-    { title: "Cash Total", value: `₱${totals.cash.toLocaleString()}`, icon: <Banknote className="h-5 w-5" /> },
-    { title: "Non-Cash Total", value: `₱${totals.nonCash.toLocaleString()}`, icon: <CreditCard className="h-5 w-5" /> },
+    { title: "Cash Total", value: `R${totals.cash.toLocaleString()}`, icon: <Banknote className="h-5 w-5" /> },
+    { title: "Non-Cash Total", value: `R${totals.nonCash.toLocaleString()}`, icon: <CreditCard className="h-5 w-5" /> },
   ];
 
   return (
@@ -117,10 +117,10 @@ export default function Reports() {
                   {dailyRows.map((row) => (
                     <TableRow key={row.date}>
                       <TableCell className="whitespace-nowrap">{format(new Date(row.date), "MMM d, EEE")}</TableCell>
-                      <TableCell className="text-right font-semibold">₱{row.revenue.toLocaleString()}</TableCell>
+                      <TableCell className="text-right font-semibold">R{row.revenue.toLocaleString()}</TableCell>
                       <TableCell className="text-right">{row.count}</TableCell>
-                      <TableCell className="text-right">₱{row.cash.toLocaleString()}</TableCell>
-                      <TableCell className="text-right">₱{row.nonCash.toLocaleString()}</TableCell>
+                      <TableCell className="text-right">R{row.cash.toLocaleString()}</TableCell>
+                      <TableCell className="text-right">R{row.nonCash.toLocaleString()}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>

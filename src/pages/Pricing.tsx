@@ -253,7 +253,7 @@ export default function Pricing() {
                     </div>
                   </div>
                   <div className="flex items-center gap-3">
-                    <p className="text-xl font-bold text-primary">₱{extra.price}</p>
+                    <p className="text-xl font-bold text-primary">R{extra.price}</p>
                     {canEdit && (
                       <>
                         <Button variant="ghost" size="icon" onClick={() => openExtraEdit(extra)}>
@@ -294,10 +294,10 @@ export default function Pricing() {
                                   onClick={() => openPriceEdit(sv.id, vt.id)}
                                   className="inline-flex items-center justify-center rounded-lg border-2 border-dashed border-border px-3 py-2 font-bold text-primary transition-colors hover:border-primary hover:bg-primary/5 touch-target min-w-[80px]"
                                 >
-                                  {sp ? `₱${sp.price}` : "Set"}
+                                  {sp ? `R${sp.price}` : "Set"}
                                 </button>
                               ) : (
-                                <span className="font-bold text-primary">{sp ? `₱${sp.price}` : "—"}</span>
+                                <span className="font-bold text-primary">{sp ? `R${sp.price}` : "—"}</span>
                               )}
                             </td>
                           );
@@ -322,7 +322,7 @@ export default function Pricing() {
             </p>
             <div className="space-y-4">
               <div className="space-y-2">
-                <Label>Price (₱)</Label>
+                <Label>Price (R)</Label>
                 <Input type="number" value={editPrice} onChange={(e) => setEditPrice(e.target.value)} className="touch-target" autoFocus />
               </div>
               <Button onClick={handleSavePrice} className="w-full touch-target">Save Price</Button>
@@ -340,7 +340,7 @@ export default function Pricing() {
                 <Input value={extraName} onChange={(e) => setExtraName(e.target.value)} className="touch-target" />
               </div>
               <div className="space-y-2">
-                <Label>Price (₱)</Label>
+                <Label>Price (R)</Label>
                 <Input type="number" value={extraPrice} onChange={(e) => setExtraPrice(e.target.value)} className="touch-target" />
               </div>
               <Button onClick={handleSaveExtra} className="w-full touch-target">Save</Button>
@@ -386,7 +386,7 @@ export default function Pricing() {
                 <Input value={newExtraName} onChange={(e) => setNewExtraName(e.target.value)} className="touch-target" autoFocus />
               </div>
               <div className="space-y-2">
-                <Label>Price (₱)</Label>
+                <Label>Price (R)</Label>
                 <Input type="number" value={newExtraPrice} onChange={(e) => setNewExtraPrice(e.target.value)} className="touch-target" />
               </div>
               <Button onClick={handleAddExtra} className="w-full touch-target">Add</Button>
