@@ -11,6 +11,7 @@ import {
   Users,
   LogOut,
   Droplets,
+  Package,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -26,6 +27,7 @@ const navItems: NavItem[] = [
   { label: "Dashboard", path: "/", icon: <LayoutDashboard className="h-5 w-5" />, roles: ["admin", "manager", "cashier"] },
   { label: "New Sale", path: "/new-sale", icon: <PlusCircle className="h-5 w-5" />, roles: ["admin", "manager", "cashier"] },
   { label: "Sales", path: "/sales", icon: <Receipt className="h-5 w-5" />, roles: ["admin", "manager", "cashier"] },
+  { label: "Stock", path: "/stock", icon: <Package className="h-5 w-5" />, roles: ["admin", "manager"] },
   { label: "Shifts", path: "/shifts", icon: <Clock className="h-5 w-5" />, roles: ["admin", "manager"] },
   { label: "Reports", path: "/reports", icon: <BarChart3 className="h-5 w-5" />, roles: ["admin", "manager"] },
   { label: "Pricing", path: "/pricing", icon: <DollarSign className="h-5 w-5" />, roles: ["admin", "manager"] },

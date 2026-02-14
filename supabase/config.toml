@@ -1,1 +1,7 @@
 project_id = "nfvnuzpbtklptaovrbno"
+
+[functions.demo-login]
+verify_jwt = false
+
+[functions.stock-monitor]
+verify_jwt = false

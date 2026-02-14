@@ -4,7 +4,9 @@ import { useAuth } from "@/hooks/useAuth";
 import AppLayout from "@/components/AppLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { useNavigate } from "react-router-dom";
+import DailySalesChart from "@/components/DailySalesChart";
 import {
   DollarSign,
   Car,
@@ -15,6 +17,8 @@ import {
   Receipt,
   Clock,
   Settings,
+  Package,
+  AlertTriangle,
 } from "lucide-react";
 
 interface Stats {
@@ -24,38 +28,58 @@ interface Stats {
   nonCashTotal: number;
 }
 
+interface SaleRow {
+  total: number;
+  payment_method: string;
+  created_at: string;
+}
+
+interface StockAlert {
+  id: string;
+  message: string;
+  severity: string;
+  alert_type: string;
+}
+
 export default function Dashboard() {
   const { role } = useAuth();
   const navigate = useNavigate();
   const [stats, setStats] = useState<Stats>({ revenue: 0, count: 0, cashTotal: 0, nonCashTotal: 0 });
+  const [sales, setSales] = useState<SaleRow[]>([]);
+  const [alerts, setAlerts] = useState<StockAlert[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const fetchStats = async () => {
+    const fetchData = async () => {
       const today = new Date();
       today.setHours(0, 0, 0, 0);
 
-      const { data: sales } = await supabase
-        .from("sales")
-        .select("total, payment_method")
-        .eq("status", "paid")
-        .gte("created_at", today.toISOString());
+      const [{ data: salesData }, { data: alertData }] = await Promise.all([
+        supabase
+          .from("sales")
+          .select("total, payment_method, created_at")
+          .eq("status", "paid")
+          .gte("created_at", today.toISOString()),
+        supabase
+          .from("stock_alerts")
+          .select("id, message, severity, alert_type")
+          .eq("dismissed", false)
+          .order("created_at", { ascending: false })
+          .limit(3),
+      ]);
 
-      if (sales) {
-        const revenue = sales.reduce((sum, s) => sum + Number(s.total), 0);
-        const cashTotal = sales
+      if (salesData) {
+        const revenue = salesData.reduce((sum, s) => sum + Number(s.total), 0);
+        const cashTotal = salesData
           .filter(s => s.payment_method === "cash")
           .reduce((sum, s) => sum + Number(s.total), 0);
-        setStats({
-          revenue,
-          count: sales.length,
-          cashTotal,
-          nonCashTotal: revenue - cashTotal,
-        });
+        setStats({ revenue, count: salesData.length, cashTotal, nonCashTotal: revenue - cashTotal });
+        setSales(salesData as SaleRow[]);
       }
+      setAlerts((alertData as StockAlert[]) || []);
       setLoading(false);
     };
-    fetchStats();
+    fetchData();
   }, []);
 
   const avg = stats.count > 0 ? Math.round(stats.revenue / stats.count) : 0;
@@ -80,6 +104,21 @@ export default function Dashboard() {
           </p>
         </div>
 
+        {/* Stock Alerts */}
+        {alerts.length > 0 && isManagerOrAdmin && (
+          <div className="space-y-2">
+            {alerts.map(alert => (
+              <Card key={alert.id} className={`border-l-4 ${alert.severity === "critical" ? "border-l-destructive" : "border-l-warning"}`}>
+                <CardContent className="flex items-center gap-3 p-3">
+                  <AlertTriangle className={`h-4 w-4 shrink-0 ${alert.severity === "critical" ? "text-destructive" : "text-warning"}`} />
+                  <p className="text-sm">{alert.message}</p>
+                  <Badge variant="outline" className="ml-auto text-xs shrink-0">{alert.alert_type.replace("_", " ")}</Badge>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        )}
+
         {/* Stat cards */}
         {loading ? (
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
@@ -103,47 +142,32 @@ export default function Dashboard() {
           </div>
         )}
 
+        {/* Daily Sales Chart */}
+        <DailySalesChart sales={sales} loading={loading} title="Today's Sales by Hour" showByHour={true} />
+
         {/* Quick action buttons */}
         <div className="space-y-2">
           <h2 className="text-sm font-semibold uppercase text-muted-foreground tracking-wider">Quick Actions</h2>
           <div className="grid grid-cols-2 gap-3">
-            <Button
-              onClick={() => navigate("/new-sale")}
-              size="lg"
-              className="touch-target h-16 text-base font-bold gap-3"
-            >
-              <PlusCircle className="h-5 w-5" />
-              New Sale
+            <Button onClick={() => navigate("/new-sale")} size="lg" className="touch-target h-16 text-base font-bold gap-3">
+              <PlusCircle className="h-5 w-5" /> New Sale
             </Button>
-            <Button
-              onClick={() => navigate("/sales")}
-              variant="outline"
-              size="lg"
-              className="touch-target h-16 text-base font-bold gap-3"
-            >
-              <Receipt className="h-5 w-5" />
-              Sales
+            <Button onClick={() => navigate("/sales")} variant="outline" size="lg" className="touch-target h-16 text-base font-bold gap-3">
+              <Receipt className="h-5 w-5" /> Sales
             </Button>
             {isManagerOrAdmin && (
-              <Button
-                onClick={() => navigate("/shifts")}
-                variant="outline"
-                size="lg"
-                className="touch-target h-16 text-base font-bold gap-3"
-              >
-                <Clock className="h-5 w-5" />
-                Shifts
-              </Button>
+              <>
+                <Button onClick={() => navigate("/stock")} variant="outline" size="lg" className="touch-target h-16 text-base font-bold gap-3">
+                  <Package className="h-5 w-5" /> Stock
+                </Button>
+                <Button onClick={() => navigate("/shifts")} variant="outline" size="lg" className="touch-target h-16 text-base font-bold gap-3">
+                  <Clock className="h-5 w-5" /> Shifts
+                </Button>
+              </>
             )}
             {role === "admin" && (
-              <Button
-                onClick={() => navigate("/pricing")}
-                variant="outline"
-                size="lg"
-                className="touch-target h-16 text-base font-bold gap-3"
-              >
-                <Settings className="h-5 w-5" />
-                Pricing
+              <Button onClick={() => navigate("/pricing")} variant="outline" size="lg" className="touch-target h-16 text-base font-bold gap-3">
+                <Settings className="h-5 w-5" /> Pricing
               </Button>
             )}
           </div>

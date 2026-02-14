@@ -14,6 +14,7 @@ import Reports from "@/pages/Reports";
 import Pricing from "@/pages/Pricing";
 import UsersPage from "@/pages/UsersPage";
 import SaleDetail from "@/pages/SaleDetail";
+import StockPage from "@/pages/StockPage";
 import NotFound from "@/pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -39,6 +40,7 @@ function AppRoutes() {
       <Route path="/shifts" element={<ProtectedRoute allowedRoles={["admin", "manager"]}><Shifts /></ProtectedRoute>} />
       <Route path="/reports" element={<ProtectedRoute allowedRoles={["admin", "manager"]}><Reports /></ProtectedRoute>} />
       <Route path="/pricing" element={<ProtectedRoute allowedRoles={["admin", "manager"]}><Pricing /></ProtectedRoute>} />
+      <Route path="/stock" element={<ProtectedRoute allowedRoles={["admin", "manager"]}><StockPage /></ProtectedRoute>} />
       <Route path="/users" element={<ProtectedRoute allowedRoles={["admin"]}><UsersPage /></ProtectedRoute>} />
       <Route path="*" element={<NotFound />} />
     </Routes>
