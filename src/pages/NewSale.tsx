@@ -9,7 +9,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { Check, Clock, Plus, Minus, ReceiptText } from "lucide-react";
+import { Check, Clock, Plus, Minus, ReceiptText, Download } from "lucide-react";
+import { generateInvoicePdf } from "@/lib/generateInvoicePdf";
 import { cn } from "@/lib/utils";
 import { useNavigate } from "react-router-dom";
 import { format } from "date-fns";
@@ -256,9 +257,19 @@ export default function NewSale() {
             </CardContent>
           </Card>
 
-          <Button onClick={resetForm} size="lg" className="w-full touch-target text-lg font-bold">
-            New Sale
-          </Button>
+          <div className="flex gap-3">
+            <Button
+              variant="outline"
+              size="lg"
+              className="flex-1 touch-target text-lg font-bold gap-2"
+              onClick={() => generateInvoicePdf(receipt)}
+            >
+              <Download className="h-5 w-5" /> Invoice
+            </Button>
+            <Button onClick={resetForm} size="lg" className="flex-1 touch-target text-lg font-bold">
+              New Sale
+            </Button>
+          </div>
         </div>
       </AppLayout>
     );

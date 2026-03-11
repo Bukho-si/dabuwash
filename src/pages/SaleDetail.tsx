@@ -7,8 +7,9 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Download } from "lucide-react";
 import { format } from "date-fns";
+import { generateInvoicePdf } from "@/lib/generateInvoicePdf";
 import { useToast } from "@/hooks/use-toast";
 
 interface SaleExtra {
@@ -172,6 +173,29 @@ export default function SaleDetail() {
                 <span className="text-primary">R{Number(sale.total).toLocaleString()}</span>
               </div>
             </div>
+
+            <Button
+              variant="outline"
+              className="w-full gap-2"
+              onClick={() => {
+                const extrasTotal = saleExtras.reduce((s, e) => s + (e.extras?.price || 0) * e.qty, 0);
+                generateInvoicePdf({
+                  saleId: sale.id,
+                  vehicleType: sale.vehicle_types?.name || "—",
+                  service: sale.services?.name || "—",
+                  basePrice: Number(sale.subtotal) - extrasTotal,
+                  extras: saleExtras.map(e => ({ name: e.extras?.name || "", price: e.extras?.price || 0, qty: e.qty })),
+                  subtotal: Number(sale.subtotal),
+                  discount: Number(sale.discount),
+                  total: Number(sale.total),
+                  paymentMethod: sale.payment_method,
+                  plate: sale.plate || "",
+                  timestamp: new Date(sale.created_at),
+                });
+              }}
+            >
+              <Download className="h-4 w-4" /> Download Invoice
+            </Button>
 
             {isManagerOrAdmin && sale.status === "paid" && (
               <>
