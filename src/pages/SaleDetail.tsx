@@ -174,6 +174,29 @@ export default function SaleDetail() {
               </div>
             </div>
 
+            <Button
+              variant="outline"
+              className="w-full gap-2"
+              onClick={() => {
+                const extrasTotal = saleExtras.reduce((s, e) => s + (e.extras?.price || 0) * e.qty, 0);
+                generateInvoicePdf({
+                  saleId: sale.id,
+                  vehicleType: sale.vehicle_types?.name || "—",
+                  service: sale.services?.name || "—",
+                  basePrice: Number(sale.subtotal) - extrasTotal,
+                  extras: saleExtras.map(e => ({ name: e.extras?.name || "", price: e.extras?.price || 0, qty: e.qty })),
+                  subtotal: Number(sale.subtotal),
+                  discount: Number(sale.discount),
+                  total: Number(sale.total),
+                  paymentMethod: sale.payment_method,
+                  plate: sale.plate || "",
+                  timestamp: new Date(sale.created_at),
+                });
+              }}
+            >
+              <Download className="h-4 w-4" /> Download Invoice
+            </Button>
+
             {isManagerOrAdmin && sale.status === "paid" && (
               <>
                 <Separator />
