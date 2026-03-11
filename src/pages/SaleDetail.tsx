@@ -7,8 +7,9 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Download } from "lucide-react";
 import { format } from "date-fns";
+import { generateInvoicePdf } from "@/lib/generateInvoicePdf";
 import { useToast } from "@/hooks/use-toast";
 
 interface SaleExtra {
