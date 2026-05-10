@@ -1,4 +1,4 @@
-const jsPDF = require("jspdf");
+const { jsPDF } = require("jspdf");
 const { format } = require("date-fns");
 
 function generateInvoicePdf(data) {
