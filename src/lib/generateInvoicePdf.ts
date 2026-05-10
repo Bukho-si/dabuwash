@@ -15,10 +15,6 @@ interface InvoiceData {
   timestamp: Date;
 }
 
-function leftPad(str: string, len: number, ch = "0"): string {
-  return str.length >= len ? str : ch.repeat(len - str.length) + str;
-}
-
 function generateReceiptNumber(ts: Date, id?: string): string {
   const datePart = format(ts, "yyyyMMdd");
   const seq = id ? id.slice(-4).toUpperCase() : "0001";
@@ -30,33 +26,37 @@ export function generateInvoicePdf(data: InvoiceData) {
   const w = doc.internal.pageSize.getWidth();
   const h = doc.internal.pageSize.getHeight();
   const margin = 14;
-  let y = 12;
+  let y = 10;
 
   // Accent colour — primary blue
   const primaryR = 0, primaryG = 82, primaryB = 147;
 
   // === HEADER ===
   doc.setFillColor(primaryR, primaryG, primaryB);
-  doc.rect(0, 0, w, 38, "F");
+  doc.rect(0, 0, w, 46, "F");
 
   // Business name
-  doc.setFontSize(16);
+  doc.setFontSize(18);
   doc.setFont("helvetica", "bold");
   doc.setTextColor(255, 255, 255);
-  doc.text("DABU WASH", w / 2, y + 6, { align: "center" });
+  doc.text("DABU WASH", w / 2, y + 7, { align: "center" });
 
   // Tagline
-  doc.setFontSize(8);
+  doc.setFontSize(9);
   doc.setFont("helvetica", "normal");
-  doc.text("Professional Car Wash & Detailing", w / 2, y + 12, { align: "center" });
+  doc.text("Professional Car Wash & Detailing", w / 2, y + 14, { align: "center" });
 
-  // Contact info block
-  doc.setFontSize(7.5);
-  doc.text("Louis Botha, Yeoville", w / 2, y + 18, { align: "center" });
-  doc.text("Phone: 063 384 2119", w / 2, y + 22.5, { align: "center" });
-  doc.text("Email: dabubk@proton.me", w / 2, y + 27, { align: "center" });
+  // Contact info block — bigger and bolder
+  doc.setFontSize(9);
+  doc.setFont("helvetica", "bold");
+  doc.text("Louis Botha, Yeoville", w / 2, y + 21, { align: "center" });
 
-  y = 44;
+  doc.setFontSize(9);
+  doc.setFont("helvetica", "normal");
+  doc.text("Phone: 063 384 2119", w / 2, y + 27, { align: "center" });
+  doc.text("Email: dabubk@proton.me", w / 2, y + 33, { align: "center" });
+
+  y = 52;
 
   // === RECEIPT NUMBER ===
   const receiptNum = generateReceiptNumber(data.timestamp, data.saleId);
